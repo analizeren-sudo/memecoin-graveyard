@@ -1,11 +1,9 @@
-import { json } from "../_lib/cg";
-import type { StatsEnv } from "../_lib/stats";
+import { json } from "../../_lib/cg";
+import { AdminEnv, isAdmin, noStore } from "../../_lib/admin";
 
-// GET /api/stats → aggregate usage numbers for the private /admin page.
-// Needs the x-admin-key header to match the ADMIN_KEY secret; otherwise it looks like nothing is here.
-export const onRequestGet: PagesFunction<StatsEnv & { ADMIN_KEY?: string }> = async ({ request, env }) => {
-  const key = request.headers.get("x-admin-key") ?? "";
-  if (!env.ADMIN_KEY || key.length !== env.ADMIN_KEY.length || key !== env.ADMIN_KEY) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+// GET /api/admin/stats → aggregate usage numbers for the /admin page. Needs a logged-in session.
+export const onRequestGet: PagesFunction<AdminEnv> = async ({ request, env }) => {
+  if (!(await isAdmin(request, env))) return json({ error: "Not logged in" }, 401, noStore);
   const db = env.DB;
   if (!db) return json({ enabled: false }, 200, { "cache-control": "no-store" });
   const day = 86400, nowS = Math.floor(Date.now() / 1000), from = nowS - 14 * day;

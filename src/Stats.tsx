@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Card } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
@@ -98,24 +98,54 @@ function Activity({ rows, since }: { rows: StatsData["activity"]; since: number 
   );
 }
 
+function Login({ onIn }: { onIn: () => void }) {
+  const [user, setUser] = useState(""), [pass, setPass] = useState("");
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try {
+      const r = await fetch("/api/admin/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ user, pass }) });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Login failed");
+      setPass(""); onIn();
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mx-auto max-w-md py-10">
+      <Card className="bg-white p-8">
+        <div className="text-5xl">🔐</div>
+        <h1 className="mt-3 font-display text-5xl leading-none">Caretaker's office</h1>
+        <p className="mt-2 text-sm font-bold">Staff only.</p>
+        <form onSubmit={submit} className="mt-6 space-y-3">
+          <input className="h-12 w-full rounded-base border-2 border-border bg-background px-4 font-bold outline-none focus:shadow-shadow" placeholder="Username" autoComplete="username" value={user} onChange={(e) => setUser(e.target.value)} />
+          <input className="h-12 w-full rounded-base border-2 border-border bg-background px-4 font-bold outline-none focus:shadow-shadow" placeholder="Password" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+          {err && <p className="font-bold text-red">{err}</p>}
+          <Button type="submit" size="lg" variant="dark" className="w-full font-display text-xl" disabled={busy || !user || !pass}>{busy ? "Checking…" : "Enter 🪦"}</Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
 export function StatsPage({ onToken }: { onToken: (t: string) => void }) {
   const [s, setS] = useState<StatsData | null>(null);
   const [err, setErr] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [auth, setAuth] = useState<"checking" | "out" | "in">("checking");
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    // The key arrives once in the link's #fragment (never sent to the server in a URL), then lives in this browser.
-    const fromHash = new URLSearchParams(window.location.hash.slice(1)).get("key");
-    if (fromHash) { try { localStorage.setItem("mg-admin-key", fromHash); } catch { /* private mode */ } history.replaceState(history.state, "", "/admin"); }
-    let key = fromHash ?? "";
-    try { key = key || localStorage.getItem("mg-admin-key") || ""; } catch { /* ignore */ }
     let alive = true;
-    const load = () => fetch("/api/stats", { headers: { "x-admin-key": key } }).then((r) => { if (r.status === 404) { setDenied(true); throw new Error("denied"); } return r.json() as Promise<StatsData>; }).then((j) => { if (alive) { setS(j); setErr(false); } }).catch(() => alive && setErr(true));
+    const load = () => fetch("/api/admin/stats", { credentials: "same-origin" })
+      .then((r) => { if (r.status === 401) { if (alive) setAuth("out"); throw new Error("out"); } return r.json() as Promise<StatsData>; })
+      .then((j) => { if (alive) { setS(j); setErr(false); setAuth("in"); } })
+      .catch((e) => alive && e.message !== "out" && setErr(true));
     load();
     const id = setInterval(load, 30_000);
     return () => { alive = false; clearInterval(id); };
-  }, []);
+  }, [tick]);
+  const logout = async () => { await fetch("/api/admin/logout", { method: "POST" }).catch(() => undefined); setS(null); setAuth("out"); };
 
-  if (denied) return <Card className="p-8"><h2 className="font-display text-4xl">Nothing buried here. 👻</h2><p className="mt-2">This page doesn't exist.</p></Card>;
+  if (auth === "out") return <Login onIn={() => { setAuth("checking"); setTick((x) => x + 1); }} />;
   if (err && !s) return <Card className="bg-red p-8 text-white"><h2 className="font-display text-4xl">The census office is closed.</h2><p className="mt-2">Couldn't load the stats. Try again in a moment.</p></Card>;
   if (!s) return <div className="py-24 text-center font-display text-4xl">Counting the graves… ⛏️</div>;
   if (!s.enabled) return <Card className="p-8"><h2 className="font-display text-4xl">Stats are warming up.</h2><p className="mt-2">The census database isn't connected yet.</p></Card>;
@@ -131,7 +161,7 @@ export function StatsPage({ onToken }: { onToken: (t: string) => void }) {
           <h1 className="mt-3 font-display text-6xl leading-none sm:text-7xl">The Graveyard <span className="inline-block -rotate-2 rounded-base border-2 border-border bg-main px-3 shadow-shadow">Census</span></h1>
           <p className="mt-3 text-lg font-bold">Every wallet dug up and every autopsy performed on Memecoin Graveyard, counted since {day(s.since)}.</p>
         </div>
-        <div className="text-right font-mono text-xs">updated {ago(s.updatedAt)}</div>
+        <div className="flex flex-col items-end gap-2"><Button size="sm" variant="neutral" onClick={logout}>Log out</Button><span className="font-mono text-xs">updated {ago(s.updatedAt)}</span></div>
       </div>
 
       {empty && (

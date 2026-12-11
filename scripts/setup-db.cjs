@@ -43,14 +43,4 @@ if (!/^STATS_SALT=/m.test(vars)) {
   fs.writeFileSync(".dev.vars", vars.trimEnd() + `\nSTATS_SALT=${crypto.randomBytes(24).toString("hex")}\n`);
   console.log(".dev.vars: STATS_SALT added");
 }
-vars = fs.readFileSync(".dev.vars", "utf8");
-let m = vars.match(/^ADMIN_KEY=(.+)$/m);
-if (!m) {
-  const k = crypto.randomBytes(18).toString("base64url");
-  fs.writeFileSync(".dev.vars", vars.trimEnd() + `\nADMIN_KEY=${k}\n`);
-  m = [null, k];
-  console.log(".dev.vars: ADMIN_KEY added");
-}
-// Private link to the admin panel, kept next to the project (never committed).
-fs.writeFileSync("admin-link.txt", `Your private stats panel (do not share this link):\nhttps://memecoin-graveyard.pages.dev/admin#key=${m[1].trim()}\n`);
-console.log("Stats database ready. Your private panel link is in admin-link.txt");
+console.log("Stats database ready.");

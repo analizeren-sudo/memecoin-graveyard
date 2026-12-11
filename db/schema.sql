@@ -21,3 +21,5 @@ CREATE TABLE IF NOT EXISTS events (
   ts INTEGER, kind TEXT
 );
 CREATE INDEX IF NOT EXISTS events_ts ON events (ts);
+CREATE TABLE IF NOT EXISTS login_fail (ip TEXT, ts INTEGER);
+CREATE INDEX IF NOT EXISTS login_fail_ip ON login_fail (ip, ts);
