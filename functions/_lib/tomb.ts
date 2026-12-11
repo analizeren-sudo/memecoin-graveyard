@@ -59,8 +59,8 @@ export function tombSvg(c: Cert, logo?: string | null): string {
   const dates = `${date(c.b)}  —  ${date(c.d)}`;
   // Chiselled text: a light lip below, dark cut on top.
   const eng = (x: number, y: number, t: string, size: number, font = F, cut = "#2b2d33", extra = "") =>
-    `<text x="${x}" y="${y + 1.6}" text-anchor="middle" font-family="${font}" font-size="${size}" fill="#e9ebef" opacity="0.55" ${extra}>${esc(t)}</text>` +
-    `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}" font-size="${size}" fill="${cut}" ${extra}>${esc(t)}</text>`;
+    `<text x="${x}" y="${y + 1.6}" text-anchor="middle" font-family="${font}" font-size="${size}" fill="#e9ebef" opacity="0.55" ${font === F ? 'font-weight="900"' : ""} ${extra}>${esc(t)}</text>` +
+    `<text x="${x}" y="${y}" text-anchor="middle" font-family="${font}" font-size="${size}" fill="${cut}" ${font === F ? 'font-weight="900"' : ""} ${extra}>${esc(t)}</text>`;
   const W = 336; // usable text width on the stone face
   const medal = logo
     ? `<image href="${logo}" x="338" y="176" width="124" height="148" preserveAspectRatio="xMidYMid slice" clip-path="url(#oval)" filter="url(#sepia)"/>`

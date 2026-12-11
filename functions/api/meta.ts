@@ -6,7 +6,7 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   const d = url.searchParams.get("d") ?? "";
   const c = decodeCert(d);
   if (!c) return new Response("Bad certificate", { status: 400 });
-  const image = `${url.origin}/api/tomb?v=4&d=${d}`;
+  const image = `${url.origin}/api/tombpng?d=${d}`; // PNG: wallets/explorers skip SVG
   const date = (ts: number | null) => (ts ? new Date(ts * 1000).toISOString().slice(0, 10) : "unknown");
   const meta = {
     name: `RIP $${c.s}`.slice(0, 32),
@@ -22,9 +22,9 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
       { trait_type: "Cause of death", value: c.c },
       { trait_type: "From peak (%)", value: c.p === null ? "unknown" : Number(c.p.toFixed(1)) },
     ],
-    properties: { files: [{ uri: image, type: "image/svg+xml" }], category: "image" },
+    properties: { files: [{ uri: image, type: "image/png" }], category: "image" },
   };
   return new Response(JSON.stringify(meta), {
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" },
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" },
   });
 };

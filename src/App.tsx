@@ -161,7 +161,7 @@ function Home({ onWallet, onToken }: { onWallet: (w: string) => void; onToken: (
       </section>
 
       <button onClick={() => onToken(EXAMPLE_TOKEN)} className="group mx-auto flex w-full max-w-3xl cursor-pointer flex-col items-center gap-5 rounded-base border-2 border-border bg-foreground p-5 text-left text-background shadow-big transition-all hover:translate-x-1 hover:translate-y-1 hover:shadow-none sm:flex-row">
-        <img src={`/api/tomb?v=4&d=${encodeCert(EXAMPLE_CERT)}`} alt="Example tombstone" className="w-40 flex-none -rotate-3 rounded-base border-2 border-background transition-transform group-hover:rotate-2" />
+        <img src={`/api/tomb?v=5&d=${encodeCert(EXAMPLE_CERT)}`} alt="Example tombstone" className="w-40 flex-none -rotate-3 rounded-base border-2 border-background transition-transform group-hover:rotate-2" />
         <div>
           <Badge className="bg-red text-white">Real example · from onchain data</Badge>
           <p className="mt-2 font-display text-3xl leading-tight sm:text-4xl">$IRENE lived <span className="text-main">1h 20m</span>.</p>
@@ -515,7 +515,7 @@ function Bury({ a, cert, onShare }: { a: Autopsy; cert: Cert; onShare: () => voi
 
   return (
     <Card className="grid gap-6 bg-main p-6 sm:p-8 md:grid-cols-[260px_1fr] md:items-center">
-      <img className="w-full rotate-[-2deg] rounded-base border-2 border-border shadow-big" alt={`Tombstone for $${a.symbol}`} src={`/api/tomb?v=4&d=${encodeCert(cert)}`} />
+      <img className="w-full rotate-[-2deg] rounded-base border-2 border-border shadow-big" alt={`Tombstone for $${a.symbol}`} src={`/api/tomb?v=5&d=${encodeCert(cert)}`} />
       <div>
         <h3 className="text-5xl leading-none">{a.status === "dead" ? "Bury it properly" : "Reserve a plot"}</h3>
         <p className="mt-3 text-lg">
