@@ -353,11 +353,14 @@ function AutopsyView({ a, onBack, backLabel }: { a: Autopsy; onBack: () => void;
   };
   const life = lifeText(cert);
 
-  const share = () => {
+  const share = (asset?: string) => {
     const url = `${window.location.origin}/?token=${a.address}`;
-    const text = `🪦 R.I.P. $${a.symbol}\n\nLived ${life}.\nCause of death: ${main?.title.toLowerCase()}.\n\nAutopsy from onchain data by @coingecko_api 👇`;
+    const text = asset
+      ? `🪦 I just buried $${a.symbol} onchain.\n\nLived ${life}. Cause of death: ${main?.title.toLowerCase()}.\nThe tombstone is an NFT on Solana now.\n\nAutopsy from onchain data by @coingecko_api 👇`
+      : `🪦 R.I.P. $${a.symbol}\n\nLived ${life}.\nCause of death: ${main?.title.toLowerCase()}.\n\nAutopsy from onchain data by @coingecko_api 👇`;
     window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
   };
+
 
   const vitals: { k: string; v: string; s?: string; c: string }[] = [
     { k: "From peak", v: a.drawdownPct === null ? "—" : `${a.drawdownPct.toFixed(2)}%`, s: a.priceNow !== null ? `now ${price(a.priceNow)}` : undefined, c: "bg-orange" },
@@ -483,7 +486,7 @@ function boom() {
   fire(0.25); fire(0.75); setTimeout(() => fire(0.5), 250);
 }
 
-function Bury({ a, cert, onShare }: { a: Autopsy; cert: Cert; onShare: () => void }) {
+function Bury({ a, cert, onShare }: { a: Autopsy; cert: Cert; onShare: (asset?: string) => void }) {
   const wallet = useWallet();
   const { setVisible } = useWalletModal();
   const [state, setState] = useState<{ s: "idle" | "connecting" | "busy" | "done" | "error"; msg?: string; sig?: string; asset?: string }>({ s: "idle" });
@@ -505,6 +508,23 @@ function Bury({ a, cert, onShare }: { a: Autopsy; cert: Cert; onShare: () => voi
   useEffect(() => {
     if (pending.current && wallet.connected && wallet.publicKey) { pending.current = false; run(); }
   }, [wallet.connected, wallet.publicKey, run]);
+
+  const [dl, setDl] = useState<"idle" | "busy" | "err">("idle");
+  const download = async () => {
+    setDl("busy");
+    const file = `rip-${a.symbol.replace(/[^A-Za-z0-9_-]/g, "") || "token"}.png`;
+    try {
+      const r = await fetch(`/api/tombpng?d=${encodeCert(cert)}`);
+      if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/png")) throw new Error("no png");
+      const href = URL.createObjectURL(await r.blob());
+      const el = document.createElement("a");
+      el.href = href; el.download = file; document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 5000);
+      setDl("idle");
+    } catch {
+      setDl("err");
+    }
+  };
 
   const bury = () => {
     if (wallet.connected) return run();
@@ -528,14 +548,23 @@ function Bury({ a, cert, onShare }: { a: Autopsy; cert: Cert; onShare: () => voi
           <Button size="lg" variant="dark" className="font-display text-xl" onClick={bury} disabled={state.s === "busy" || state.s === "done"}>
             {state.s === "busy" ? "Burying… ⛏️" : state.s === "done" ? "Buried ✓" : a.status === "dead" ? "Mint tombstone 🪦" : "Pre-mint tombstone 🪦"}
           </Button>
-          <Button size="lg" variant="pink" className="font-display text-xl" onClick={onShare}>Share on X 𝕏</Button>
+          <Button size="lg" variant="pink" className="font-display text-xl" onClick={() => onShare()}>Share on X 𝕏</Button>
+          <Button size="lg" variant="neutral" className="font-display text-xl" onClick={download} disabled={dl === "busy"}>{dl === "busy" ? "Preparing…" : "Download PNG ⬇"}</Button>
         </div>
+        {dl === "err" && <p className="mt-2 text-sm font-bold text-red">Couldn't prepare the PNG. Try again in a moment, or right-click the tombstone and save it.</p>}
         {state.msg && state.s !== "done" && <p className={cn("mt-3 font-bold", state.s === "error" && "text-red")}>{state.msg}</p>}
         {state.s === "done" && (
-          <p className="mt-3 font-bold">
-            Rest in peace, ${a.symbol}. 🕯️ <a className="underline" href={`https://solscan.io/tx/${state.sig}`} target="_blank" rel="noreferrer">See transaction</a> ·{" "}
-            <a className="underline" href={`https://solscan.io/token/${state.asset}`} target="_blank" rel="noreferrer">See tombstone</a>
-          </p>
+          <div className="mt-4 rounded-base border-2 border-border bg-white p-4 shadow-shadow">
+            <p className="font-display text-2xl">Rest in peace, ${a.symbol}. 🕯️</p>
+            <p className="text-sm">Your tombstone is an NFT in your wallet now. Download the image to share it, or show off the burial.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={download} disabled={dl === "busy"}>{dl === "busy" ? "Preparing…" : "Download PNG ⬇"}</Button>
+              <Button size="sm" variant="pink" onClick={() => onShare(state.asset)}>Post my burial on X 𝕏</Button>
+              <a href={`https://core.metaplex.com/explorer/${state.asset}`} target="_blank" rel="noreferrer"><Button size="sm" variant="neutral">View NFT ↗</Button></a>
+              <a href={`https://solscan.io/tx/${state.sig}`} target="_blank" rel="noreferrer"><Button size="sm" variant="neutral">Transaction ↗</Button></a>
+            </div>
+            <p className="mt-2 text-xs opacity-70">Tip: X can't attach images from a link. Download the PNG and add it to your post.</p>
+          </div>
         )}
       </div>
     </Card>
