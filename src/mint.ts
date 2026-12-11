@@ -39,7 +39,12 @@ export async function mintTombstone(wallet: WalletContextState, cert: Cert): Pro
     }).then((x) => x.json() as Promise<any>);
     const st = r?.result?.value?.[0];
     if (st?.err) throw new Error("Transaction failed onchain");
-    if (st?.confirmationStatus === "confirmed" || st?.confirmationStatus === "finalized") return { signature, asset: asset.publicKey.toString() };
+    if (st?.confirmationStatus === "confirmed" || st?.confirmationStatus === "finalized") {
+      const a = asset.publicKey.toString();
+      // Count it on /stats (the server re-reads the asset onchain before counting).
+      fetch("/api/mintlog", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ asset: a }) }).catch(() => undefined);
+      return { signature, asset: a };
+    }
   }
   throw new Error(`Not confirmed yet. Check the transaction: ${signature}`);
 }

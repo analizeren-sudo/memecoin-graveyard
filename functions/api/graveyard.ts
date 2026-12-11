@@ -1,4 +1,5 @@
-import { cg, cgSoft, Env, fail, isSolAddress, json, num } from "../_lib/cg";
+import { cg, cgSoft, fail, isSolAddress, json, num } from "../_lib/cg";
+import { recordScan, StatsEnv, track } from "../_lib/stats";
 
 // GET /api/graveyard?wallet=<solana address>
 // A wallet's graveyard = tokens it still holds + tokens it has traded before
@@ -23,7 +24,8 @@ type Row = {
   reserveUsd: number | null; volume24hUsd: number | null; status: "dead" | "critical" | "alive";
 };
 
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestGet: PagesFunction<StatsEnv> = async (ctx) => {
+  const { request, env } = ctx;
   const wallet = new URL(request.url).searchParams.get("wallet");
   if (!isSolAddress(wallet)) return json({ error: "Invalid Solana wallet address" }, 400);
 
@@ -90,6 +92,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     // Biggest money first (what hurts most), then by remaining liquidity.
     graves.sort((a, b) => (b.boughtUsd ?? 0) - (a.boughtUsd ?? 0) || (a.reserveUsd ?? 0) - (b.reserveUsd ?? 0));
 
+    track(ctx, env, (db) => recordScan(env, db, wallet, rows.size, graves));
     return json({
       wallet, total: rows.size, alive, held: balances.length, traded: stats.filter((t) => !SKIP.has(t.address)).length,
       graves, source: "CoinGecko API",

@@ -12,6 +12,7 @@ import { Badge } from "./components/ui/badge";
 import { Input } from "./components/ui/input";
 import { Marquee } from "./components/ui/marquee";
 import { cn } from "./lib/utils";
+import { StatsPage } from "./Stats";
 
 const EXAMPLE_TOKEN = "3GP5xgK7cdSeWkgmcAh4vomARuDYoWi89saU3AKZnhKm";
 // Facts from the real autopsy of the example token (CoinGecko onchain data, Oct 16 2026).
@@ -61,16 +62,18 @@ const EPITAPHS: Record<string, string> = {
 
 const LOADING_LINES = ["Grabbing the shovel…", "Digging up the bags…", "Asking CoinGecko for the medical records…", "Checking for a pulse…", "Reading the last candles…"];
 
-type View = { kind: "home" } | { kind: "yard"; wallet: string } | { kind: "autopsy"; token: string; from?: string };
+type View = { kind: "home" } | { kind: "stats" } | { kind: "yard"; wallet: string } | { kind: "autopsy"; token: string; from?: string };
 
 function setUrl(v: View) {
   const u = new URL(window.location.href);
   u.search = "";
+  u.pathname = v.kind === "stats" ? "/admin" : "/";
   if (v.kind === "yard") u.searchParams.set("wallet", v.wallet);
   if (v.kind === "autopsy") u.searchParams.set("token", v.token);
   window.history.pushState(v, "", u.toString());
 }
 function viewFromUrl(): View {
+  if (window.location.pathname.replace(/\/$/, "") === "/admin") return { kind: "stats" };
   const q = new URLSearchParams(window.location.search);
   const t = q.get("token"), w = q.get("wallet");
   if (t && isSolAddress(t)) return { kind: "autopsy", token: t };
@@ -95,12 +98,15 @@ export default function App() {
             <span className="text-3xl">🪦</span>
             <span className="font-display text-2xl leading-none">Memecoin Graveyard</span>
           </a>
-          <Badge className="hidden sm:inline-flex bg-main">data by CoinGecko API · Solana</Badge>
+          <div className="flex items-center gap-3">
+            <Badge className="hidden sm:inline-flex bg-main">data by CoinGecko API · Solana</Badge>
+          </div>
         </div>
       </header>
       <Marquee className="bg-foreground text-background" items={["R.I.P. to your bags", "💀", "onchain autopsies", "🪦", "no price predictions, only post-mortems", "👻", "not financial advice", "⚰️", "data by CoinGecko", "🕯️", "built on Solana", "💀"]} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        {view.kind === "stats" && <StatsPage onToken={(t) => go({ kind: "autopsy", token: t })} />}
         {view.kind === "home" && <Home onWallet={(w) => go({ kind: "yard", wallet: w })} onToken={(t) => go({ kind: "autopsy", token: t })} />}
         {view.kind === "yard" && <Yard wallet={view.wallet} onOpen={(t) => go({ kind: "autopsy", token: t, from: view.wallet })} onHome={() => go({ kind: "home" })} />}
         {view.kind === "autopsy" && (
