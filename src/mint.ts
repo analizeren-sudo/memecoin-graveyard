@@ -7,8 +7,21 @@ import type { WalletContextState } from "@solana/wallet-adapter-react";
 import { encodeCert, type Cert } from "../functions/_lib/tomb";
 
 /** Mints a Metaplex Core asset whose metadata/image are the frozen death certificate. */
+const DIRECT_RPC = "https://solana-rpc.publicnode.com";
+
+/** Our /api/rpc proxy first; if the upstream blocks it, talk to a public RPC straight from the browser. */
+async function pickRpc(): Promise<string> {
+  const probe = (url: string) =>
+    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestBlockhash", params: [{ commitment: "confirmed" }] }) })
+      .then((r) => r.json() as Promise<any>).then((j) => !!j?.result?.value?.blockhash).catch(() => false);
+  const proxy = `${window.location.origin}/api/rpc`;
+  if (await probe(proxy)) return proxy;
+  if (await probe(DIRECT_RPC)) return DIRECT_RPC;
+  throw new Error("Solana RPC is unreachable right now. Please try again in a minute.");
+}
+
 export async function mintTombstone(wallet: WalletContextState, cert: Cert): Promise<{ signature: string; asset: string }> {
-  const rpc = `${window.location.origin}/api/rpc`;
+  const rpc = await pickRpc();
   const umi = createUmi(rpc).use(mplCore()).use(walletAdapterIdentity(wallet));
   const asset = generateSigner(umi);
   const uri = `${window.location.origin}/api/meta?d=${encodeCert(cert)}`;
