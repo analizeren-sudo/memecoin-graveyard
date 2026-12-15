@@ -16,7 +16,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 // Bump when the response shape changes, so no browser or edge cache serves an old shape.
-const V = "3";
+const V = "4";
 export const fetchGraveyard = (wallet: string) => get<Graveyard>(`/api/graveyard?wallet=${wallet}&v=${V}`).then((y) => ({
   ...y, held: y.held ?? 0, traded: y.traded ?? 0,
   graves: (y.graves ?? []).map((g) => ({ ...g, traded: !!g.traded, boughtUsd: g.boughtUsd ?? null, soldUsd: g.soldUsd ?? null, volume24hUsd: g.volume24hUsd ?? null })),

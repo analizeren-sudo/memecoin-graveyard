@@ -1,12 +1,22 @@
 # Memecoin Graveyard 🪦
 
-**Every wallet has a graveyard.** Connect a Solana wallet (or paste any address) and Memecoin Graveyard finds the tokens in it that have flatlined. Each one gets an onchain **autopsy**: when it was born, when it peaked, when the liquidity left, how many holders walked away and what most likely killed it. Then you can bury it properly by minting a **tombstone NFT** on Solana.
+**Every wallet has a graveyard.** Paste any Solana wallet or token address (nothing to connect) and Memecoin Graveyard finds the tokens in it that have flatlined. Each one gets an onchain **autopsy**: when it was born, when it peaked, when the liquidity left, how many holders walked away and what most likely killed it. Then you can bury it properly by minting a **tombstone NFT** on Solana.
 
-Built for the **Long Tail** hackathon by Superteam × CoinGecko (track: Consumer Apps).
+Built for the **Long Tail** hackathon by Superteam × CoinGecko (track: Analytics, Data & Media).
 
 **Live:** https://memecoin-graveyard.pages.dev · **Example autopsy:** [a memecoin that lived 1h 20m](https://memecoin-graveyard.pages.dev/?token=3GP5xgK7cdSeWkgmcAh4vomARuDYoWi89saU3AKZnhKm)
 
 > Memecoin Graveyard only looks back at onchain history. It does not predict prices and nothing in it is financial advice.
+
+## Screenshots
+
+| Wallet graveyard | Autopsy |
+|---|---|
+| ![Graveyard of a real Solana wallet: 7 dead, 5 in the ICU](docs/screenshots/1-graveyard.png) | ![Autopsy: cause of death, liquidity removed by the developer wallet](docs/screenshots/2-autopsy.png) |
+| **Minute candles to the time of death** | **Tombstone NFT on Solana** |
+| ![81 minute candles from CoinGecko onchain OHLCV, with peak and death flags](docs/screenshots/3-candles.png) | ![Bury it: mint the death certificate as a Metaplex Core NFT, or download the PNG](docs/screenshots/4-tombstone.png) |
+
+All numbers in these screenshots are real CoinGecko API onchain data.
 
 ## How it works
 

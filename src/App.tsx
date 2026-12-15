@@ -590,7 +590,7 @@ function Timeline({ a }: { a: Autopsy }) {
   const gapLabel = (i: number) => {
     const d = steps[i + 1].t - steps[i].t;
     const next = steps[i + 1].k;
-    if (next === "Peaked") return `+${dur(d)} to the top`;
+    if (next === "Peaked") return d < 60 ? "peaked at launch" : `+${dur(d)} to the top`;
     if (next === "Died") return `+${dur(d)} to zero`;
     return a.diedAt ? `buried ${dur(d)} ago` : `${dur(d)} since peak`;
   };
@@ -702,6 +702,8 @@ function MoneyStory({ a }: { a: Autopsy }) {
   const startAt = isLaunch ? a.born : firstAt;
   const tUp = startAt && a.peakAt ? dur(a.peakAt - startAt) : null;
   const tDown = a.peakAt && a.diedAt ? dur(a.diedAt - a.peakAt) : null;
+  // Highest price was the very first one: say so instead of "launched at X, hit X".
+  const peakAtStart = !!(s0 && pk <= s0 * 1.005);
   const fmtPct = (p: number | null) => (p === null ? "" : p <= -99.95 ? "-100%" : `${p >= 0 ? "+" : ""}${Math.abs(p) >= 100 ? Math.round(p).toLocaleString("en-US") : p.toFixed(1)}%`);
   const block = (k: string, v: number | null, c: string, sub?: string) => (
     <div className={cn("flex-1 rounded-base border-2 border-border p-4 text-center shadow-shadow", c)}>
@@ -728,13 +730,15 @@ function MoneyStory({ a }: { a: Autopsy }) {
     <Card className="bg-secondary-background p-5 sm:p-6">
       <h3 className="text-3xl">The story in numbers</h3>
       <p className="mt-1 text-lg">
-        <b>${a.symbol}</b> {s0 ? (isLaunch ? <>launched at <b>{fmtMoney(s0)}</b> market cap, </> : <>was at <b>{fmtMoney(s0)}</b> market cap when CoinGecko's price history starts ({when(firstAt)}), </>) : null}
-        hit <b>{fmtMoney(pk)}</b>{tUp ? <> {tUp === "0m" ? "almost instantly" : <>after <b>{tUp}</b></>}</> : null}
+        <b>${a.symbol}</b> {peakAtStart
+          ? <>{isLaunch ? "launched" : "started its recorded history"} at <b>{fmtMoney(pk)}</b> market cap and never went higher</>
+          : <>{s0 ? (isLaunch ? <>launched at <b>{fmtMoney(s0)}</b> market cap, </> : <>was at <b>{fmtMoney(s0)}</b> market cap when CoinGecko's price history starts ({when(firstAt)}), </>) : null}
+        hit <b>{fmtMoney(pk)}</b>{tUp ? <> {tUp === "0m" ? "almost instantly" : <>after <b>{tUp}</b></>}</> : null}</>}
         {a.status === "dead" && now !== null ? <>, then fell to <b>{fmtMoney(now)}</b>{tDown ? <> — the fall took <b>{tDown}</b></> : null}.</> : now !== null ? <> and sits at <b>{fmtMoney(now)}</b> today.</> : "."}
       </p>
       <div className="mt-4 flex flex-col items-stretch gap-1 md:flex-row md:items-center">
-        {s0 !== null && <>{block(isLaunch ? "Launch mcap" : "First recorded mcap", s0, "bg-cyan", when(startAt))}{arrow(fmtPct(up), tUp, (up ?? 0) >= 0)}</>}
-        {block("Peak mcap", pk, "bg-main", when(a.peakAt))}
+        {s0 !== null && !peakAtStart && <>{block(isLaunch ? "Launch mcap" : "First recorded mcap", s0, "bg-cyan", when(startAt))}{arrow(fmtPct(up), tUp, (up ?? 0) >= 0)}</>}
+        {block(peakAtStart ? (isLaunch ? "Launch = peak mcap" : "Peak mcap (first recorded)") : "Peak mcap", pk, "bg-main", when(peakAtStart ? startAt : a.peakAt))}
         {now !== null && <>{arrow(fmtPct(down), a.status === "dead" ? tDown : a.peakAt ? dur(Date.now() / 1000 - a.peakAt) : null, (down ?? 0) >= 0)}{block(a.status === "dead" ? "Mcap now" : "Mcap today", now, a.status === "dead" ? "bg-red text-white" : "bg-orange")}</>}
       </div>
       {stats.length > 0 && (

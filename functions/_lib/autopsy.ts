@@ -184,6 +184,13 @@ export async function runAutopsy(env: Env, address: string): Promise<Autopsy> {
     }
   }
 
+  // Daily candles are stamped at midnight, so the launch-day candle can start before the
+  // pool existed, and its open can sit above every close. Keep the story in order:
+  // the peak never comes before birth, and never below the first recorded price.
+  const firstC = candles[0];
+  if (firstC && peakPrice !== null && firstC[1] > peakPrice) { peakPrice = firstC[1]; peakAt = firstC[0]; }
+  if (born && peakAt !== null && peakAt < born) peakAt = born;
+
   const status: Autopsy["status"] = reserveDead ? "dead"
     : (reserveUsd ?? 0) < 10_000 || (volume24hUsd !== null && volume24hUsd < 500) ? "critical" : "alive";
 
